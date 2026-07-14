@@ -2,214 +2,652 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>同じ訓あつめバトルボード（電子黒板・完全分離版）</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI漢字テスト自動採点チェッカー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Kiwi+Maru:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #f4f7f6; padding: 20px; color: #333; margin: 0; }
-        
-        /* 固定のヒント看板 */
-        .hint-banner { width: 97%; background: #2c3e50; padding: 15px 20px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .hint-title { font-size: 18px; color: #95a5a6; font-weight: bold; margin-bottom: 8px; }
-        .hint-words { font-size: 28px; font-weight: bold; color: #f1c40f; word-spacing: 20px; letter-spacing: 2px; }
-
-        /* 横向きランキングエリア */
-        .ranking-container { width: 97%; background: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 20px; }
-        .ranking-title { font-weight: bold; font-size: 24px; color: #e67e22; flex-shrink: 0; border-right: 3px solid #ffeaa7; padding-right: 15px; }
-        .ranking-list { display: flex; gap: 20px; flex-grow: 1; overflow-x: auto; white-space: nowrap; font-size: 22px; }
-        .rank-item { background: #fff3cd; padding: 6px 14px; border-radius: 4px; border: 1px solid #ffeeba; }
-        .rank-number { font-weight: bold; color: #e67e22; }
-
-        /* タイトルエリア */
-        .header-area { margin-bottom: 25px; text-align: center; }
-        h1 { margin: 0; color: #2c3e50; font-size: 42px; letter-spacing: 2px; }
-
-        /* 集計ボード */
-        .board { display: flex; flex-direction: column; gap: 25px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); min-height: 600px; }
-        
-        /* ★【変更】グループの箱自体はスクロールさせず、左右の要素を並べる土台にする */
-        .group-box { 
-            background: #fafafa; 
-            border-left: 12px solid #3498db; 
-            border-radius: 8px; 
-            padding: 15px 20px; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
-            display: flex; 
-            align-items: center; 
-            gap: 20px;
-            overflow: hidden; /* はみ出し防止 */
+        body {
+            font-family: 'Inter', 'Kiwi Maru', sans-serif;
+            background-color: #f4faf6;
+            -webkit-tap-highlight-color: transparent;
         }
-        
-        /* ★【絶対固定】幅をガッチリ固定し、右側のスクロールに1ミリも巻き込まれない設定 */
-        .group-title { 
-            font-size: 38px; 
-            font-weight: bold; 
-            color: #2980b9; 
-            width: 160px; 
-            margin: 0; 
-            text-align: center; 
-            flex-shrink: 0; 
-            border-right: 3px solid #e0e0e0; 
-            padding-right: 20px;
+        /* モバイルでのタッチフィードバック用 */
+        .btn-active:active {
+            transform: scale(0.97);
+            opacity: 0.9;
         }
-        
-        /* ★【ここだけ横スクロール】カードの並ぶエリアだけが独立して右側に伸び、スクロールする */
-        .cards-container { 
-            display: flex; 
-            gap: 25px; 
-            flex-wrap: nowrap; 
-            overflow-x: auto; 
-            flex-grow: 1;
-            padding: 10px 0 10px 10px;
-        }
-        
-        /* カードのデザイン */
-        .card { background: white; padding: 18px; border-radius: 8px; border: 2px solid #ced4da; box-shadow: 0 2px 4px rgba(0,0,0,0.02); width: 300px; flex-shrink: 0; }
-        .card-kanji { font-size: 42px; font-weight: bold; color: #2c3e50; display: block; margin-bottom: 8px; text-align: center; background: #eef2f5; border-radius: 6px; padding: 6px 0; }
-        .card-label { font-size: 16px; color: #555; font-weight: bold; display: block; margin-top: 12px; border-left: 4px solid #3498db; padding-left: 6px; margin-bottom: 4px; }
-        .card-text { font-size: 22px; color: #000; font-weight: bold; display: block; line-height: 1.5; margin-bottom: 6px; background: #fdfdfd; padding: 4px; border-radius: 4px; }
-        .card-author { font-size: 16px; color: #7f8c8d; display: block; text-align: right; margin-top: 14px; font-style: italic; border-top: 1px dashed #eee; padding-top: 8px; }
     </style>
 </head>
-<body>
+<body class="min-h-screen text-slate-800 flex flex-col pb-8">
 
-    <div class="hint-banner">
-        <div class="hint-title">💡 なにをしらべる？ まよったらこの言葉を辞典（じてん）でひいてみよう！</div>
-        <div class="hint-words">
-            【あう】 【つくる】 【たつ】 【なおす】 【おさめる】 【かえる】 【あらわす】 【きく】 【とる】
-        </div>
-    </div>
+    <!-- React Root Mount Point -->
+    <div id="root" class="flex-grow flex flex-col"></div>
 
-    <div class="ranking-container">
-        <div class="ranking-title">🏆 たくさん発見した人</div>
-        <div id="ranking-list" class="ranking-list">子どもたちが送信するとここにランキングが出ます。</div>
-    </div>
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <div class="header-area">
-        <h1>✨ ５－１　同じ訓あつめバトルボード ✨</h1>
-    </div>
+    <!-- React Application Logic -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-    <div class="board" id="board">子どもたちの回答を待っています...（自動受付中）</div>
+        // アップロードされた 681.pdf のデータに基づいた5年漢字「17B 漢字のまとめ」解答リスト（50問）
+        const ANSWER_KEY = [
+            { id: 1, text: "ぶつぞう", answer: "仏像", p_rate: "79.2%" },
+            { id: 2, text: "とくぎ", answer: "特技", p_rate: "78.5%" },
+            { id: 3, text: "かいけつ", answer: "解決", p_rate: "60.3%" },
+            { id: 4, text: "に（る）", answer: "似", p_rate: "78.0%" },
+            { id: 5, text: "りゅうがく", answer: "留学", p_rate: "76.5%" },
+            { id: 6, text: "ぜつだい", answer: "絶大", p_rate: "75.6%" },
+            { id: 7, text: "おうえん", answer: "応援", p_rate: "75.0%" },
+            { id: 8, text: "しかく", answer: "資格", p_rate: "64.5%" },
+            { id: 9, text: "がんか", answer: "眼科", p_rate: "64.6%" },
+            { id: 10, text: "れきし", answer: "歴史", p_rate: "65.2%" },
+            { id: 11, text: "そせん", answer: "祖先", p_rate: "58.0%" },
+            { id: 12, text: "ちしき", answer: "知識", p_rate: "56.2%" },
+            { id: 13, text: "てきど", answer: "適", p_rate: "63.0%" },
+            { id: 14, text: "せいけつ", answer: "清潔", p_rate: "62.1%" },
+            { id: 15, text: "こうこく", answer: "広告", p_rate: "55.4%" },
+            { id: 16, text: "うんが", answer: "運河", p_rate: "55.0%" },
+            { id: 17, text: "ちょうさ", answer: "調査", p_rate: "73.8%" },
+            { id: 18, text: "しゅうがく", answer: "修学", p_rate: "61.4%" },
+            { id: 19, text: "ひょうじょう", answer: "表情", p_rate: "54.3%" },
+            { id: 20, text: "ふぞく", answer: "付属", p_rate: "37.9%" },
+            { id: 21, text: "ていし", answer: "停止", p_rate: "54.3%" },
+            { id: 22, text: "きょか", answer: "許可", p_rate: "40.4%" },
+            { id: 23, text: "せいりょく", answer: "勢力", p_rate: "34.1%" },
+            { id: 24, text: "じゅんけっしょう", answer: "準決勝", p_rate: "52.3%" },
+            { id: 25, text: "しゅび", answer: "守備", p_rate: "43.8%" },
+            { id: 26, text: "じっさい", answer: "実際", p_rate: "59.3%" },
+            { id: 27, text: "きんしょう", answer: "金賞", p_rate: "50.0%" },
+            { id: 28, text: "まね（く）", answer: "招", p_rate: "59.2%" },
+            { id: 29, text: "たし（かめる）", answer: "確", p_rate: "58.5%" },
+            { id: 30, text: "ぶき", answer: "武器", p_rate: "79.7%" },
+            { id: 31, text: "こうせい", answer: "構成", p_rate: "75.6%" },
+            { id: 32, text: "よろこ（ぶ）", answer: "喜", p_rate: "73.2%" },
+            { id: 33, text: "しんかんせん", answer: "新幹線", p_rate: "50.0%" },
+            { id: 34, text: "てんきよほう", answer: "天気予報", p_rate: "50.0%" },
+            { id: 35, text: "じゅんじょ", answer: "順序", p_rate: "49.2%" },
+            { id: 36, text: "けいけん", answer: "経験", p_rate: "47.0%" },
+            { id: 37, text: "いんしょう", answer: "印象", p_rate: "45.2%" },
+            { id: 38, text: "かぎ（る）", answer: "限", p_rate: "37.9%" },
+            { id: 39, text: "あつ（い）", answer: "厚", p_rate: "34.1%" },
+            { id: 40, text: "つく（る）", answer: "造", p_rate: "78.0%" },
+            { id: 41, text: "せっきん", answer: "接近", p_rate: "68.3%" },
+            { id: 42, text: "ふくすう", answer: "複数", p_rate: "65.0%" },
+            { id: 43, text: "そな（える）", answer: "備", p_rate: "63.0%" },
+            { id: 44, text: "かま（える）", answer: "構", p_rate: "55.0%" },
+            { id: 45, text: "ただ（ちに）", answer: "直", p_rate: "51.9%" },
+            { id: 46, text: "おさ（める）", answer: "修", p_rate: "49.0%" },
+            { id: 47, text: "ぼうえき", answer: "貿易", p_rate: "48.0%" },
+            { id: 48, text: "たいど", answer: "態度", p_rate: "70.2%" },
+            { id: 49, text: "きそく", answer: "規則", p_rate: "68.0%" },
+            { id: 50, text: "ひょうか", answer: "評価", p_rate: "60.5%" }
+        ];
 
-    <script>
-        const GAS_URL = 'https://script.google.com/macros/s/AKfycbxggcbH3rOE-E4GhlBoC3US_BjTZ7OOoR7JemqAJICeVsYx1V22uW9Jo4rNZj3KNLF7tg/exec';
-        
-        let dataStore = {};
-        let userScores = {};
+        // 動作テスト用のデモ擬似採点データ
+        const DEMO_RESULTS = [
+            { id: 1, num: 1, correct: "仏像", detected: "仏像", status: "OK", feedback: "完璧に書けています！バッチリ正解です。" },
+            { id: 2, num: 2, correct: "特技", detected: "特技", status: "OK", feedback: "素晴らしいです。「特」のトメも綺麗に決まっています。" },
+            { id: 3, num: 3, correct: "解決", detected: "角決", status: "NG", feedback: "「解」の左側が「角」になっています。正しくは角の下に「刀」と「牛」を書きます。" },
+            { id: 4, num: 4, correct: "似", detected: "似", status: "OK", feedback: "「にんべん」の形も崩れず丁寧に書けました。" },
+            { id: 5, num: 5, correct: "留学", detected: "留学", status: "OK", feedback: "画数の多い「留」のバランスがとても美しいです。" },
+            { id: 6, num: 6, correct: "絶大", detected: "絶大", status: "OK", feedback: "「糸へん」の書き込みも正確で完璧です。" },
+            { id: 7, num: 7, correct: "応援", detected: "応えん", status: "NG", feedback: "「えん」の部分がひらがなになっています。漢字で「援」と書き直してみましょう。" },
+            { id: 8, num: 8, correct: "資格", detected: "資格", status: "OK", feedback: "素晴らしい！「貝」と「各」も綺麗に収まっています。" },
+            { id: 9, num: 9, correct: "眼科", detected: "目科", status: "NG", feedback: "「眼」を「目」だけで書いてしまっています。右側の「艮」を書き忘れないように注意しましょう。" },
+            { id: 10, num: 10, correct: "歴史", detected: "歴史", status: "OK", feedback: "「歴」の中身「林」を間違えずに正確に書けています！" },
+            { id: 11, num: 11, correct: "祖先", detected: "祖先", status: "OK", feedback: "「しめすへん」がしっかり丁寧に書けています。" },
+            { id: 12, num: 12, correct: "知識", detected: "知織", status: "NG", feedback: "おしい！「識」のつくりが「織（おりもの）」になっています。音＋戈に直しましょう。" },
+            { id: 13, num: 13, correct: "適", detected: "適", status: "OK", feedback: "しんにょうの形、中身の「古」「お」もバランス抜群です。" },
+            { id: 14, num: 14, correct: "清潔", detected: "清潔", status: "OK", feedback: "「さんずい」も綺麗で、手本のように美しく書けています。" },
+            { id: 15, num: 15, correct: "広告", detected: "広吉", status: "NG", feedback: "「告」の漢字の下の部分が「吉」になっています。正しくは「口」です。" },
+            { id: 16, num: 16, correct: "運河", detected: "運何", status: "NG", feedback: "「河」が「何」になっています。さんずいを忘れずに！" },
+            { id: 17, num: 17, correct: "調査", detected: "調査", status: "OK", feedback: "「調」と「査」ともにハネが綺麗に決まっています。" },
+            { id: 18, num: 18, correct: "修学", detected: "修学", status: "OK", feedback: "難関の「修」をしっかり書けていて立派です。" },
+            { id: 19, num: 19, correct: "表情", detected: "表情", status: "OK", feedback: "「情」のりっしんべんと青のバランスが良好です。" },
+            { id: 20, num: 20, correct: "付属", detected: "付属", status: "OK", feedback: "正解です。つなぎ目も明瞭です。" },
+            { id: 21, num: 21, correct: "停止", detected: "停止", status: "OK", feedback: "「停」も「止」もバッチリ！" },
+            { id: 22, num: 22, correct: "許可", detected: "", status: "MISSING", feedback: "ここは未記入のようです。まずはひらがなでもいいので埋めてみよう！" },
+            { id: 23, num: 23, correct: "勢力", detected: "勢力", status: "OK", feedback: "「勢」の細かい部分までとても器用に書けています。" },
+            { id: 24, num: 24, correct: "準決勝", detected: "準決勝", status: "OK", feedback: "3文字とも文句なしの100点書き込みです！" },
+            { id: 25, num: 25, correct: "守備", detected: "守備", status: "OK", feedback: "「守」と「備」の大きさの調和が良いですね。" },
+            { id: 26, num: 26, correct: "実際", detected: "実才", status: "NG", feedback: "「際」を「才」に間違えています。こざとへん＋「祭」を書きましょう。" },
+            { id: 27, num: 27, correct: "金賞", detected: "金賞", status: "OK", feedback: "「賞」の上の部分（たれ）も間違いなく書けています。" },
+            { id: 28, num: 28, correct: "招", detected: "招", status: "OK", feedback: "「てへん」と「召」が正しく並んで正解です。" },
+            { id: 29, num: 29, correct: "確", detected: "確", status: "OK", feedback: "お見事！「石」と「隹」の安定感があります。" },
+            { id: 30, num: 30, correct: "武器", detected: "武気", status: "NG", feedback: "「器」を「気」と間違えています。「器」は口が4つに犬を書きます。" },
+            { id: 31, num: 31, correct: "構成", detected: "構成", status: "OK", feedback: "「成」の斜めハライも力強くてGOODです。" },
+            { id: 32, num: 32, correct: "喜", detected: "喜", status: "OK", feedback: "「吉」＋「口」＋「豆」の構造をバッチリ覚えていますね。" },
+            { id: 33, num: 33, correct: "新幹線", detected: "新幹線", status: "OK", feedback: "5年生で一番難しい「幹」をしっかりクリアしました！" },
+            { id: 34, num: 34, correct: "天気予報", detected: "天気予ほう", status: "CLOSE", feedback: "「報」がひらがなになっています。漢字で書けるように練習しましょう！" },
+            { id: 35, num: 35, correct: "順序", detected: "順序", status: "OK", feedback: "「川」の書き順や、「予」のトメもバッチリです。" },
+            { id: 36, num: 36, correct: "経験", detected: "経検", status: "NG", feedback: "「験」が「検」になっています。馬へん（験）が正解です。" },
+            { id: 37, num: 37, correct: "印象", detected: "印象", status: "OK", feedback: "「象」の最後のハネ、素晴らしい勢いで書けています。" },
+            { id: 38, num: 38, correct: "限", detected: "限", status: "OK", feedback: "「こざとへん」と「艮」が綺麗に合体しています。" },
+            { id: 39, num: 39, correct: "厚", detected: "原", status: "NG", feedback: "「厚」ではなく「原」になっています。上は「日」中身は「子」です。" },
+            { id: 40, num: 40, correct: "造", detected: "造", status: "OK", feedback: "しんにょうの流れるようなハライが美しいです。" },
+            { id: 41, num: 41, correct: "接近", detected: "接近", status: "OK", feedback: "「接」のつくりも「近」のしんにょうも完璧です！" },
+            { id: 42, num: 42, correct: "複数", detected: "複数", status: "OK", feedback: "「複」の「ころもへん」と「数」のバランスが良いです。" },
+            { id: 43, num: 43, correct: "備", detected: "備", status: "OK", feedback: "丁寧な文字で美しいです。" },
+            { id: 44, num: 44, correct: "構", detected: "構", status: "OK", feedback: "「木へん」と「冓」が美しく調和しています。" },
+            { id: 45, num: 45, correct: "直", detected: "直", status: "OK", feedback: "中の3本の横線がしっかりと丁寧に書けています。" },
+            { id: 46, num: 46, correct: "修", detected: "修", status: "OK", feedback: "三つのハライが平行で美しいプロポーションです。" },
+            { id: 47, num: 47, correct: "貿易", detected: "貿易", status: "OK", feedback: "「易」の日の下のハライが非常にバランス良いです。" },
+            { id: 48, num: 48, correct: "態度", detected: "態度", status: "OK", feedback: "「心」の点々まで忘れることなく完璧な正解です！" },
+            { id: 49, num: 49, correct: "規則", detected: "規側", status: "NG", feedback: "「則」が「側」になっています。へんはにんべん不要で「貝」です。" },
+            { id: 50, num: 50, correct: "評価", detected: "評価", status: "OK", feedback: "最終問題も美しく正解しました！お見事！" }
+        ];
 
-        window.onload = function() {
-            fetchData();
-            setInterval(fetchData, 2000);
-        };
+        function App() {
+            const [apiKey, setApiKey] = useState('');
+            const [selectedImage, setSelectedImage] = useState(null);
+            const [previewUrl, setPreviewUrl] = useState('');
+            const [isGrading, setIsGrading] = useState(false);
+            const [gradingResults, setGradingResults] = useState(null);
+            const [errorMsg, setErrorMsg] = useState('');
+            const [gradingProgress, setGradingProgress] = useState('');
+            const [isDemoMode, setIsDemoMode] = useState(false);
+            
+            // フィルター機能: 'ALL' | 'NG_CLOSE'
+            const [filterType, setFilterType] = useState('ALL');
 
-        function fetchData() {
-            if (!GAS_URL) return;
+            const fileInputRef = useRef(null);
 
-            fetch(GAS_URL)
-                .then(res => res.json())
-                .then(rows => {
-                    dataStore = {};
-                    userScores = {};
+            // Base64に変換するヘルパー
+            const fileToBase64 = (file) => {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = (error) => reject(error);
+                });
+            };
 
-                    rows.forEach(row => {
-                        const name = row.name ? row.name.toString().trim() : '';
-                        const kun = row.kun ? row.kun.toString().trim() : '';
-                        const kanji = row.kanji ? row.kanji.toString().trim() : '';
-                        const meaning = row.meaning ? row.meaning.toString().trim() : '';
-                        const usage = row.usage ? row.usage.toString().trim() : '';
+            // Gemini APIを叩いて画像を自動採点
+            const handleAIGrade = async () => {
+                if (!selectedImage) {
+                    setErrorMsg("テスト用紙の写真を選択するか、カメラで撮影してください。");
+                    return;
+                }
+                
+                setIsGrading(true);
+                setErrorMsg('');
+                setGradingProgress('画像を解析しています...');
+                setIsDemoMode(false);
 
-                        if (name && kun && kanji) {
-                            if (/^[ぁ-んー]*$/.test(kun)) {
-                                if (!dataStore[kun]) dataStore[kun] = [];
-                                const isDuplicate = dataStore[kun].some(item => item.kanji === kanji);
-                                if (!isDuplicate) {
-                                    dataStore[kun].push({ name, kanji, meaning, usage });
-                                    userScores[name] = (userScores[name] || 0) + 1;
+                try {
+                    const base64Data = await fileToBase64(selectedImage);
+                    setGradingProgress('AI先生が答案用紙を読み込んでいます...');
+
+                    const questionListString = JSON.stringify(ANSWER_KEY.map(q => ({
+                        num: q.id,
+                        question: q.text,
+                        correct: q.answer
+                    })));
+
+                    const userPrompt = `
+                    提供された画像は、ユーザーが手書きで解答した50問漢字テストの用紙、または答案ノートの写真です。
+                    以下の【正解リスト】と照らし合わせ、画像から各問題番号(1〜50)の回答手書き漢字を厳密にOCR（文字起こし）して、正誤判定を行ってください。
+
+                    【正解リスト】
+                    ${questionListString}
+
+                    【判定ルール】
+                    1. 各問題の「漢字表記（答え）」が、正しい漢字と一致しているかチェックします。
+                    2. statusの値は以下から選んでください：
+                       - "OK"：完全に合っている
+                       - "NG"：明らかに間違っている、または別の漢字・平仮名が書かれている
+                       - "CLOSE"：漢字の方向性は合っているが、トメ・ハネ・払い、または画数が一箇所おしい場合
+                       - "MISSING"：空欄または未記入
+                    3. 各問題のdetectedには、「画像から検出したユーザーの手書き文字」をそのまま入力してください。白紙なら空文字。
+                    4. feedbackは、「AI先生」として優しく丁寧でわかりやすいアドバイスを日本語(小学生向け)で書いてください。間違った原因が画像から確認できる場合は具体的に優しく指摘してください。
+
+                    必ず以下のJSON配列形式でのみ返答してください。それ以外の挨拶文や\`\`\`jsonのようなマークダウン修飾は一切含めないでください。
+                    
+                    出力形式:
+                    [
+                      {
+                        "num": 1,
+                        "correct": "仏像",
+                        "detected": "検出文字",
+                        "status": "OK" | "NG" | "CLOSE" | "MISSING",
+                        "feedback": "アドバイス"
+                      },
+                      ...50個の要素
+                    ]
+                    `;
+
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                    const payload = {
+                        contents: [{
+                            role: "user",
+                            parts: [
+                                { text: userPrompt },
+                                {
+                                    inlineData: {
+                                        mimeType: selectedImage.type,
+                                        data: base64Data
+                                    }
                                 }
-                            }
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json"
                         }
+                    };
+
+                    setGradingProgress('トメ、ハネ、間違いがないか1文字ずつチェック中...');
+                    
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
                     });
 
-                    renderBoard();
-                    renderRanking();
-                })
-                .catch(err => {
-                    console.error("データ取得エラー:", err);
-                });
-        }
+                    if (!response.ok) {
+                        throw new Error(`API接続エラー: ${response.status}。APIキーが設定されていないか、サーバーにアクセスできません。`);
+                    }
 
-        function renderBoard() {
-            const board = document.getElementById('board');
-            if (Object.keys(dataStore).length === 0) {
-                board.innerText = "子どもたちの送信データを待っています...";
-                return;
-            }
+                    const data = await response.json();
+                    setGradingProgress('採点結果をまとめています...');
+                    
+                    const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!textResult) {
+                        throw new Error("AIからの応答を受信できませんでした。もう一度撮影し直してください。");
+                    }
 
-            // 画面全体の縦スクロール位置を記憶
-            const savedScrollY = window.scrollY || document.documentElement.scrollTop;
+                    const parsedResult = JSON.parse(textResult.trim());
+                    
+                    const formattedResults = parsedResult.map((res, index) => ({
+                        ...res,
+                        id: res.num || (index + 1)
+                    }));
 
-            // ★【変更】カードエリアごとの現在の横スクロール位置を記憶
-            const scrollPositions = {};
-            document.querySelectorAll('.group-box').forEach(box => {
-                const kunTitle = box.querySelector('.group-title').innerText;
-                const container = box.querySelector('.cards-container');
-                if (container) {
-                    scrollPositions[kunTitle] = container.scrollLeft;
+                    setGradingResults(formattedResults);
+                    setIsGrading(false);
+
+                } catch (err) {
+                    console.error(err);
+                    setErrorMsg(`自動採点に失敗しました。下の【サンプル画像で試す】ボタンを押すと、採点のシミュレーション動作を確認できます。`);
+                    setIsGrading(false);
                 }
-            });
+            };
 
-            board.innerHTML = '';
+            // デモ体験モード（擬似採点データをロード）
+            const handleDemoGrade = () => {
+                setIsGrading(true);
+                setGradingProgress('テスト用紙の全体スキャンを開始しています...');
+                setErrorMsg('');
+                
+                setTimeout(() => {
+                    setGradingProgress('手書き漢字のトメ・ハネ・細かい書き間違いをチェックしています...');
+                    setTimeout(() => {
+                        setGradingResults(DEMO_RESULTS);
+                        setIsGrading(false);
+                        setIsDemoMode(true);
+                        // スムーズに結果へスクロール
+                        setTimeout(() => {
+                            document.getElementById('result-summary')?.scrollIntoView({ behavior: 'smooth' });
+                        }, 200);
+                    }, 1200);
+                }, 800);
+            };
 
-            for (const kun in dataStore) {
-                const box = document.createElement('div');
-                box.className = 'group-box';
-                
-                // 構造を変更：cards-containerだけがスクロールする
-                let html = `
-                    <div class="group-title">【${kun}】</div>
-                    <div class="cards-container">`;
-                
-                dataStore[kun].forEach(item => {
-                    html += `
-                        <div class="card">
-                            <span class="card-kanji">${item.kanji}</span>
-                            <span class="card-label">📖 いみ</span>
-                            <span class="card-text">${item.meaning || '（未入力）'}</span>
-                            <span class="card-label">✏️ つかい方</span>
-                            <span class="card-text">${item.usage || '（未入力）'}</span>
-                            <span class="card-author">by ${item.name}</span>
-                        </div>`;
-                });
-                
-                html += `</div>`;
-                
-                box.innerHTML = html;
-                board.appendChild(box);
-
-                // ★【変更】カードエリアの横スクロール位置を復元
-                const kunTitle = `【${kun}】`;
-                const container = box.querySelector('.cards-container');
-                if (container && scrollPositions[kunTitle] !== undefined) {
-                    container.scrollLeft = scrollPositions[kunTitle];
+            // ファイル選択・撮影時
+            const handleFileChange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    setSelectedImage(file);
+                    setPreviewUrl(URL.createObjectURL(file));
+                    setGradingResults(null);
+                    setErrorMsg('');
                 }
-            }
+            };
 
-            window.scrollTo(0, savedScrollY);
+            // 採点の集計計算
+            const getGradingSummary = () => {
+                if (!gradingResults) return { score: 0, ok: 0, ng: 0, close: 0, missing: 0 };
+                const total = gradingResults.length;
+                const ok = gradingResults.filter(r => r.status === 'OK').length;
+                const close = gradingResults.filter(r => r.status === 'CLOSE').length;
+                const ng = gradingResults.filter(r => r.status === 'NG').length;
+                const missing = gradingResults.filter(r => r.status === 'MISSING').length;
+                
+                // CLOSEは1点（部分点）、OKは2点（合計100点満点計算）
+                const rawScore = (ok * 2) + (close * 1);
+                const score = Math.round((rawScore / (total * 2)) * 100);
+
+                return { score, ok, ng, close, missing };
+            };
+
+            const summary = getGradingSummary();
+
+            // 表示対象問題のフィルタリング
+            const filteredResults = gradingResults 
+                ? gradingResults.filter(r => filterType === 'ALL' || r.status !== 'OK')
+                : [];
+
+            return (
+                <div className="flex-grow flex flex-col">
+                    {/* Header: Compact on Mobile */}
+                    <header className="bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md px-4 py-4 sticky top-0 z-10">
+                        <div className="max-w-xl mx-auto flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <span className="bg-white text-emerald-600 font-extrabold w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-inner">
+                                    <i className="fa-solid fa-square-poll-vertical"></i>
+                                </span>
+                                <div>
+                                    <h1 className="text-lg font-bold tracking-tight font-['Kiwi_Maru']">
+                                        漢字テスト自動採点
+                                    </h1>
+                                    <p className="text-[10px] text-emerald-100">写真を撮るだけでAI先生がスピード丸つけ</p>
+                                </div>
+                            </div>
+
+                            {gradingResults && (
+                                <button 
+                                    onClick={() => {
+                                        setSelectedImage(null);
+                                        setPreviewUrl('');
+                                        setGradingResults(null);
+                                        setErrorMsg('');
+                                    }}
+                                    className="bg-emerald-700 bg-opacity-40 hover:bg-opacity-60 text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-emerald-400 transition-all active:scale-95"
+                                >
+                                    やり直す
+                                </button>
+                            )}
+                        </div>
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main className="max-w-md w-full mx-auto px-3 py-4 flex flex-col gap-4">
+                        
+                        {/* 1. UPLOADER & CONTROLLER (Shown when no grading results yet) */}
+                        {!gradingResults && !isGrading && (
+                            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-col gap-4">
+                                <div className="text-center pb-2 border-b border-slate-100">
+                                    <h2 className="text-base font-bold text-slate-800 flex items-center justify-center gap-1">
+                                        <i className="fa-solid fa-camera text-emerald-500"></i>
+                                        解答用紙の写真を用意
+                                    </h2>
+                                    <p className="text-xs text-slate-400 mt-0.5">カメラ撮影またはフォルダから選択</p>
+                                </div>
+
+                                {/* Custom Large Capture Button for Mobile */}
+                                <div className="flex flex-col gap-3">
+                                    
+                                    {/* Action Box */}
+                                    <div 
+                                        className="border-2 border-dashed border-emerald-200 hover:border-emerald-400 bg-emerald-50 bg-opacity-30 rounded-xl p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 min-h-[160px]"
+                                        onClick={() => fileInputRef.current.click()}
+                                    >
+                                        {previewUrl ? (
+                                            <div className="w-full flex flex-col items-center">
+                                                <img src={previewUrl} alt="Preview" className="max-h-32 object-contain rounded-lg shadow-sm mb-2" />
+                                                <span className="text-[11px] text-slate-500 font-bold">画像をタップして変更</span>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <span className="text-4xl text-emerald-500 animate-pulse"><i className="fa-solid fa-camera-retro"></i></span>
+                                                <div className="text-xs text-slate-600 font-bold">
+                                                    ここをタップしてカメラ起動・撮影
+                                                </div>
+                                                <p className="text-[10px] text-slate-400">解答が並んだ答案用紙をまっすぐ撮影してね</p>
+                                            </>
+                                        )}
+                                        <input 
+                                            type="file" 
+                                            ref={fileInputRef} 
+                                            onChange={handleFileChange} 
+                                            accept="image/*" 
+                                            capture="environment" /* スマホで背面カメラを優先起動 */
+                                            className="hidden" 
+                                        />
+                                    </div>
+
+                                    {/* AI Grading Trigger */}
+                                    {selectedImage && (
+                                        <button
+                                            onClick={handleAIGrade}
+                                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition-all btn-active text-sm"
+                                        >
+                                            <i className="fa-solid fa-wand-magic-sparkles"></i>
+                                            この写真で自動採点する
+                                        </button>
+                                    )}
+
+                                    {/* Super Demo Shortcut (For fast testing) */}
+                                    <button
+                                        onClick={handleDemoGrade}
+                                        className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-2"
+                                    >
+                                        <i className="fa-solid fa-vial-circle-check"></i>
+                                        写真を撮らずに「サンプル答案」で試す
+                                    </button>
+
+                                    {/* API Key settings for advanced users (hidden slightly) */}
+                                    <details className="mt-2 text-[10px] text-slate-400">
+                                        <summary className="cursor-pointer hover:text-slate-600 font-bold">APIキーの設定 (任意)</summary>
+                                        <div className="mt-1.5 p-2 bg-slate-50 border border-slate-100 rounded-lg">
+                                            <input 
+                                                type="password" 
+                                                value={apiKey} 
+                                                onChange={(e) => setApiKey(e.target.value)} 
+                                                placeholder="Gemini APIキーを入力"
+                                                className="w-full px-2 py-1.5 border border-slate-200 rounded text-[10px] outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+                                            />
+                                        </div>
+                                    </details>
+                                </div>
+
+                                {errorMsg && (
+                                    <div className="bg-red-50 border border-red-150 text-red-700 text-xs p-3 rounded-xl flex items-start gap-1.5">
+                                        <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
+                                        <span>{errorMsg}</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* 2. LOADING STATE SCREEN */}
+                        {isGrading && (
+                            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center flex flex-col items-center justify-center gap-4 min-h-[300px]">
+                                <div className="relative w-16 h-16 flex items-center justify-center">
+                                    <div className="absolute inset-0 rounded-full border-4 border-emerald-150 border-t-emerald-500 animate-spin"></div>
+                                    <span className="text-2xl text-emerald-500"><i className="fa-solid fa-pen-nib animate-bounce"></i></span>
+                                </div>
+                                <div className="max-w-xs">
+                                    <h3 className="font-bold text-sm text-slate-800">AI先生がマルつけ中...</h3>
+                                    <p className="text-[10px] text-slate-400 mt-1">手書きのトメ・ハネ・間違いを1つずつチェックしています。</p>
+                                    <div className="bg-slate-50 text-slate-600 px-3 py-2 rounded-lg border border-slate-150 text-[11px] font-semibold mt-4">
+                                        {gradingProgress}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. GRADING RESULTS (Shown when grading is finished) */}
+                        {gradingResults && !isGrading && (
+                            <div className="flex flex-col gap-4">
+                                
+                                {/* Score Dashboard */}
+                                <div id="result-summary" className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-col gap-3">
+                                    <div className="flex items-center gap-3">
+                                        
+                                        {/* Dynamic Red Circle for Score */}
+                                        <div className="relative w-20 h-20 flex items-center justify-center rounded-full border-4 border-red-500 bg-red-50 shadow-sm flex-shrink-0">
+                                            <div className="text-center">
+                                                <span className="text-[8px] text-slate-400 block font-bold">得点</span>
+                                                <span className="text-2xl font-black text-red-600 font-['Kiwi_Maru']">{summary.score}</span>
+                                                <span className="text-[8px] text-red-500 block">/ 100点</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex-grow">
+                                            <div className="flex items-center gap-1.5">
+                                                <h3 className="font-extrabold text-sm text-slate-800">採点が終わりました！</h3>
+                                                {isDemoMode && (
+                                                    <span className="bg-sky-100 text-sky-800 text-[8px] font-bold px-1.5 py-0.5 rounded">デモ</span>
+                                                )}
+                                            </div>
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                                50問中 <span className="font-bold text-emerald-600">{summary.ok}問</span> が正解、<span className="font-bold text-amber-600">{summary.close}問</span> がおしい！
+                                            </p>
+
+                                            <div className="flex gap-1.5 mt-2 text-[9px]">
+                                                <span className="bg-emerald-50 border border-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold">
+                                                    正解: {summary.ok}
+                                                </span>
+                                                <span className="bg-amber-50 border border-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">
+                                                    おしい: {summary.close}
+                                                </span>
+                                                <span className="bg-red-50 border border-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold">
+                                                    間違い: {summary.ng}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Custom Kids Friendly Advice */}
+                                    <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 p-3 rounded-xl">
+                                        <div className="text-[10px] font-bold text-emerald-800 flex items-center gap-1">
+                                            <i className="fa-solid fa-graduation-cap"></i> AI先生からのメッセージ
+                                        </div>
+                                        <p className="text-[11px] text-emerald-700 leading-relaxed mt-1">
+                                            {summary.score === 100 ? "素晴らしい！すべて完璧に正解できています。自信を持ってこの調子で進みましょう！" : ""}
+                                            {summary.score >= 80 && summary.score < 100 ? "すごく高得点！あと少しトメやハネ、おしいところを直せばすぐ100点満点になれるよ！" : ""}
+                                            {summary.score >= 50 && summary.score < 80 ? "がんばりましたね！おしい間違いがいくつかあります。下のアドバイスを見て、もう1度書いてみよう！" : ""}
+                                            {summary.score < 50 ? "挑戦してくれてありがとう！間違えた漢字は形をよく見て、ゆっくり練習していきましょう。" : ""}
+                                        </p>
+                                    </div>
+
+                                    {/* Tab filter to show All or only Errors */}
+                                    <div className="flex items-center justify-between border-t border-slate-100 pt-3 mt-1">
+                                        <span className="text-[10px] text-slate-400 font-bold">フィルター表示</span>
+                                        <div className="flex bg-slate-100 p-0.5 rounded-lg text-xs">
+                                            <button 
+                                                onClick={() => setFilterType('ALL')}
+                                                className={`px-3 py-1 rounded-md font-bold transition-all ${filterType === 'ALL' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
+                                            >
+                                                すべて
+                                            </button>
+                                            <button 
+                                                onClick={() => setFilterType('NG_CLOSE')}
+                                                className={`px-3 py-1 rounded-md font-bold transition-all flex items-center gap-1 ${filterType === 'NG_CLOSE' ? 'bg-white text-red-600 shadow-sm' : 'text-slate-500'}`}
+                                            >
+                                                直しのみ ({summary.ng + summary.close + summary.missing})
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Detailed Single Card List (Perfectly fit for Mobile width) */}
+                                <div className="flex flex-col gap-3">
+                                    {filteredResults.map((result) => {
+                                        const origQ = ANSWER_KEY.find(q => q.id === result.id) || {};
+                                        
+                                        // Set status elements
+                                        let cardBg = "border-slate-100";
+                                        let badgeColor = "bg-slate-100 text-slate-600";
+                                        let statusText = "判定中";
+                                        let icon = <i className="fa-solid fa-question"></i>;
+
+                                        if (result.status === 'OK') {
+                                            cardBg = "border-emerald-100 bg-emerald-50 bg-opacity-20";
+                                            badgeColor = "bg-emerald-100 text-emerald-800";
+                                            statusText = "正解";
+                                            icon = <i className="fa-solid fa-circle-check text-emerald-600"></i>;
+                                        } else if (result.status === 'CLOSE') {
+                                            cardBg = "border-amber-100 bg-amber-50 bg-opacity-20";
+                                            badgeColor = "bg-amber-100 text-amber-800";
+                                            statusText = "おしい";
+                                            icon = <i className="fa-solid fa-triangle-exclamation text-amber-600"></i>;
+                                        } else if (result.status === 'NG') {
+                                            cardBg = "border-red-100 bg-red-50 bg-opacity-20";
+                                            badgeColor = "bg-red-100 text-red-800";
+                                            statusText = "まちがい";
+                                            icon = <i className="fa-solid fa-circle-xmark text-red-600"></i>;
+                                        } else if (result.status === 'MISSING') {
+                                            cardBg = "border-slate-200 bg-slate-50";
+                                            badgeColor = "bg-slate-200 text-slate-600";
+                                            statusText = "未記入";
+                                            icon = <i className="fa-regular fa-circle text-slate-400"></i>;
+                                        }
+
+                                        return (
+                                            <div key={result.id} className={`bg-white border rounded-xl p-3 shadow-sm flex flex-col gap-2 ${cardBg}`}>
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center font-bold text-xs text-slate-600">
+                                                            {result.id}
+                                                        </span>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400">読み:</span> <strong className="text-slate-700">{origQ.text}</strong>
+                                                        </div>
+                                                    </div>
+                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${badgeColor}`}>
+                                                        {icon}
+                                                        {statusText}
+                                                    </span>
+                                                </div>
+
+                                                {/* Text Contrast Box */}
+                                                <div className="bg-slate-50 bg-opacity-80 rounded-lg p-2 flex items-center justify-around text-center gap-2 border border-slate-100">
+                                                    <div className="flex-1">
+                                                        <span className="text-[8px] text-slate-400 block font-bold">ただしい漢字</span>
+                                                        <span className="text-base font-black text-emerald-700">{result.correct}</span>
+                                                    </div>
+                                                    
+                                                    <div className="text-slate-300 text-xs"><i className="fa-solid fa-right-left"></i></div>
+                                                    
+                                                    <div className="flex-1">
+                                                        <span className="text-[8px] text-slate-400 block font-bold">あなたの書いた文字</span>
+                                                        <span className={`text-base font-black ${result.status === 'OK' ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                            {result.detected || (
+                                                                <span className="text-xs text-slate-400 font-normal italic">なし</span>
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Teacher Advice Row */}
+                                                <div className="text-[11px] text-slate-600 pl-1 leading-relaxed border-l-2 border-emerald-500 bg-emerald-50 bg-opacity-20 py-1 px-2 rounded-r-lg">
+                                                    <strong className="text-emerald-800 text-[9px] block">AI先生のアドバイス:</strong>
+                                                    {result.feedback}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                
+                                {filteredResults.length === 0 && (
+                                    <div className="bg-white rounded-xl p-6 text-center text-xs text-slate-500 border border-slate-100">
+                                        直しが必要な問題はありません。100点満点です！🎉
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* Simple Bottom Tip */}
+                    <div className="text-center text-[10px] text-slate-400 px-4 mt-4 max-w-md mx-auto">
+                        <p>※ 漢字の形をハッキリさせるため、影が入らないように明るい場所で正面から撮影してください。</p>
+                    </div>
+                </div>
+            );
         }
 
-        function renderRanking() {
-            const rankingList = document.getElementById('ranking-list');
-            if (Object.keys(userScores).length === 0) {
-                rankingList.innerText = "データがありません。";
-                return;
-            }
-            rankingList.innerHTML = '';
-            const sortedUsers = Object.entries(userScores).sort((a, b) => b[1] - a[1]);
-            sortedUsers.forEach(([user, score], index) => {
-                const item = document.createElement('div');
-                item.className = 'rank-item';
-                item.innerHTML = `<span class="rank-number">${index + 1}位</span> ${user}さん (${score}個)`;
-                rankingList.appendChild(item);
-            });
-        }
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
     </script>
 </body>
 </html>
